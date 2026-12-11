@@ -12,11 +12,18 @@
 
   <ItemGroup>
     <!-- The CV itself lives outside wwwroot so it can't be fetched directly. -->
-    <Content Include="App_Data\**" CopyToPublishDirectory="PreserveNewest" />
+    <!-- cv.pdf is generated on the server from cv.html (on Save or first download), so it's never published. -->
+    <Content Include="App_Data\**" Exclude="App_Data\*.pdf;App_Data\*.pdf.*" CopyToPublishDirectory="PreserveNewest" />
+    <!-- TypeScript sources (ClientApp/*.ts) compile to wwwroot/js on build; the config isn't needed at runtime. -->
+    <Content Update="tsconfig.json" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="LiteDB" Version="5.0.21" />
+    <PackageReference Include="Microsoft.TypeScript.MSBuild" Version="7.0.1">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
     <PackageReference Include="Select.HtmlToPdf.NetCore" Version="26.6.0" />
   </ItemGroup>
 

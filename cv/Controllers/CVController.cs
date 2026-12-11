@@ -1,7 +1,6 @@
 ﻿using cv.db;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
-using SelectPdf;
 
 namespace cv.Controllers;
 
@@ -21,25 +20,8 @@ public class CvController(CvStore cvStore, ILogRepository logRepo, IOptions<CvOp
     {
         logRepo.Add(new LogItem(Request, "get Pdf"));
 
-        var converter = new HtmlToPdf();
-        converter.Options.MarginTop = 50;
-        converter.Options.MarginLeft = 50;
-        converter.Options.MarginRight = 50;
-        converter.Options.MarginBottom = 50;
-
-        var doc = converter.ConvertHtmlString(cvStore.Read());
-        byte[] pdf;
-        try
-        {
-            pdf = doc.Save();
-        }
-        finally
-        {
-            doc.Close();
-        }
-
         var fileName = string.Format(Options.FileName, DateTime.Now.ToString(Options.DateFormat));
-        return File(pdf, "application/pdf", fileName);
+        return File(cvStore.ReadPdf(), "application/pdf", fileName);
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

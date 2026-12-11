@@ -16,7 +16,11 @@ public class CvOptions
 
     public string Title { get; set; } = "CV";
 
+    /// <summary>Page footer; {0} is replaced by the current year.</summary>
     public string Footer { get; set; } = "";
+
+    /// <summary><see cref="Footer"/> with {0} filled in with the current year.</summary>
+    public string FooterText => string.Format(Footer, DateTime.Now.Year);
 
     /// <summary>The CV HTML, relative to the content root.</summary>
     public string CvPath { get; set; } = "App_Data/cv.html";
