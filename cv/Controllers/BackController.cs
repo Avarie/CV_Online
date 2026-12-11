@@ -1,46 +1,42 @@
-﻿using System.Configuration;
-using System.Linq;
-using System.Web.Hosting;
-using System.Web.Mvc;
-using cv.db;
+﻿using cv.db;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.Options;
 
-namespace cv.Controllers
+namespace cv.Controllers;
+
+[PrivacyShield]
+public class BackController(CvStore cvStore, ILogRepository logRepo) : Controller
 {
-    [PrivacyShield]
-    public class BackController : Controller
+    public IActionResult Edit() => View();
+
+    public IActionResult List()
     {
-        private static readonly string CvPath = HostingEnvironment.MapPath(FilePath.CV);
-        private readonly ILogRepository _logRepo = new LogRepository ();
-
-        public ActionResult Edit()
-        {
-            return View("Edit", "_LayoutAngular");
-        }
-
-        public ActionResult List()
-        {
-            ViewBag.List = _logRepo.GetAll();
-            return View();
-        }
-
-        public JsonResult Get()
-        {
-            return Json(System.IO.File.ReadAllText(CvPath), JsonRequestBehavior.AllowGet);
-        }
-
-        public void Save(string cv)
-        {
-            System.IO.File.WriteAllText(CvPath, cv);
-        }
+        ViewBag.List = logRepo.GetAll();
+        return View();
     }
 
-    public class PrivacyShieldAttribute : ActionFilterAttribute
+    public IActionResult Get() => Json(cvStore.Read());
+
+    [HttpPost]
+    public IActionResult Save([FromBody] SaveRequest request)
     {
-        public override void OnActionExecuting(ActionExecutingContext filterContext)
-        {
-            var allowed = ConfigurationManager.AppSettings["OwnerIps"].Replace(" ","").Split(',');
-            if (allowed.Contains(filterContext.HttpContext.Request.UserHostAddress)) return;
-            filterContext.Result = new RedirectResult("/");
-        }
+        cvStore.Write(request.Cv);
+        return Ok();
+    }
+
+    public record SaveRequest(string Cv);
+}
+
+/// <summary>Lets only the owner's IPs (Cv:OwnerIps) in; everyone else is sent to the CV page.</summary>
+public class PrivacyShieldAttribute : ActionFilterAttribute
+{
+    public override void OnActionExecuting(ActionExecutingContext context)
+    {
+        var options = context.HttpContext.RequestServices.GetRequiredService<IOptions<CvOptions>>().Value;
+        var ip = context.HttpContext.Connection.RemoteIpAddress.Normalize();
+
+        if (ip is not null && options.OwnerIps.Any(allowed => allowed.Trim() == ip)) return;
+        context.Result = new RedirectResult("/");
     }
 }

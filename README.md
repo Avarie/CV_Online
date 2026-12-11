@@ -7,10 +7,14 @@ This small web application allows you to make simple actions with your CV.
 - check visitor's actions in dedicated log
 
 Used technologies and libraries:
-- MVC as base for web application
+- ASP.NET Core MVC on .NET 10 (LTS)
 - AngularJs 1.x for online editor
-- Select.HtmlToPdf for export
-- LiteDb for logs (local file db)
+- Select.HtmlToPdf.NetCore for export (Windows only)
+- LiteDB 5 for logs (local file db)
+
+Settings (owner IPs, PDF file name, title, footer, log db path) live in the `Cv` section of `cv/appsettings.json`.
+
+Run locally: `dotnet run --project cv` → http://localhost:14681
 
 
 Example: http://cv.freeze.pp.ua

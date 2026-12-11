@@ -1,16 +1,22 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@ViewBag.Title</title>
-    @Styles.Render("~/Content/css")
+    <partial name="_Styles" />
 </head>
 
 <body>
 
-    @Scripts.Render("~/bundles/angular")
+    <script src="~/Scripts/angular.js" asp-append-version="true"></script>
+    <script src="~/Scripts/textAngular/textAngular.js" asp-append-version="true"></script>
+    <script src="~/Scripts/textAngular/textAngular-sanitize.js" asp-append-version="true"></script>
+    <script src="~/Scripts/textAngular/textAngularSetup.js" asp-append-version="true"></script>
+    <script src="~/Scripts/textAngular/textAngular-rangy.min.js" asp-append-version="true"></script>
+    <script src="~/Scripts/textAngular/rangy-core.js" asp-append-version="true"></script>
+    <script src="~/Scripts/textAngular/rangy-selectionsaverestore.js" asp-append-version="true"></script>
 
     <div class="container body-content">
         @RenderBody()
