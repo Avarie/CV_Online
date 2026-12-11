@@ -23,7 +23,7 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Cv}/{action=Index}/{id?}");
 
-// Locate (or download) Chrome for PDF rendering in the background, so the first PDF doesn't wait for it.
-app.Lifetime.ApplicationStarted.Register(() => _ = app.Services.GetRequiredService<PdfRenderer>().WarmUpAsync());
+// In the background: set up Chrome (downloading it on first start) and bring cv.pdf up to date.
+app.Lifetime.ApplicationStarted.Register(() => app.Services.GetRequiredService<CvStore>().RefreshPdfInBackground());
 
 app.Run();

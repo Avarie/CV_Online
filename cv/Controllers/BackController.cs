@@ -15,9 +15,9 @@ public class BackController(CvStore cvStore, ILogRepository logRepo) : Controlle
     public IActionResult Get() => Json(cvStore.Read());
 
     [HttpPost]
-    public async Task<IActionResult> Save([FromBody] SaveRequest request)
+    public IActionResult Save([FromBody] SaveRequest request)
     {
-        await cvStore.WriteAsync(request.Cv);
+        cvStore.Write(request.Cv);
         return Ok();
     }
 

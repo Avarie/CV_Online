@@ -8,3 +8,5 @@ cv/wwwroot/js/
 cv/App_Data/*.pdf
 cv/App_Data/*.pdf.*
 cv/App_Data/chrome/
+cv/App_Data/*.tmp
+cv/debug.log

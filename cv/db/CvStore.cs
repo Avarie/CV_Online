@@ -9,11 +9,17 @@ namespace cv.db;
 /// (App_Data/cv.html → App_Data/cv.pdf) so downloads don't wait for PDF rendering.
 /// </summary>
 /// <remarks>
+/// <para>
 /// cv.pdf.sha256 holds the hash of the HTML and render settings that cv.pdf was made from.
 /// A download serves cv.pdf only when that hash matches the current cv.html and settings, so a CV
 /// edited outside the editor (by hand, or replaced by a publish), or a changed PdfScale, is never
 /// answered with an outdated PDF. File timestamps aren't used for this: their precision depends
 /// on the file system (exFAT/FAT are coarse).
+/// </para>
+/// <para>
+/// Each CV version is rendered at most once at a time: downloads and background refreshes that need
+/// the same version share one render, and a finished render is only saved if it still matches cv.html.
+/// </para>
 /// </remarks>
 public class CvStore
 {
@@ -23,8 +29,20 @@ public class CvStore
     private readonly PdfRenderer _renderer;
     private readonly ILogger<CvStore> _logger;
 
-    // Guards every read and write of the PDF and hash files within this process.
+    // Guards cv.html: saves at the same moment (e.g. a double-click) would otherwise clash,
+    // and a read during a save could see half a file. Held only for the file operation itself.
+    private readonly ReaderWriterLockSlim _htmlLock = new();
+
+    // Guards reads and writes of the PDF and hash files; never held while rendering.
     private readonly SemaphoreSlim _pdfLock = new(1, 1);
+
+    // Renders in progress, by hash of the version being rendered.
+    private readonly Lock _rendersGate = new();
+    private readonly Dictionary<string, Task<byte[]>> _renders = [];
+
+    // Background refreshes run one at a time; at most one more waits (it reads the newest cv.html).
+    private readonly SemaphoreSlim _refreshGate = new(1, 1);
+    private int _refreshWaiting;
 
     public CvStore(IOptions<CvOptions> options, IWebHostEnvironment env, PdfRenderer renderer, ILogger<CvStore> logger)
     {
@@ -35,61 +53,160 @@ public class CvStore
         _logger = logger;
     }
 
-    public string Read() => File.ReadAllText(_htmlPath);
-
-    /// <summary>Saves the HTML, then renders the PDF next to it.</summary>
-    /// <remarks>
-    /// If rendering fails the HTML is still saved, and <see cref="ReadPdfAsync"/> renders the PDF
-    /// on the next download instead.
-    /// </remarks>
-    public async Task WriteAsync(string html)
+    public string Read()
     {
-        await File.WriteAllTextAsync(_htmlPath, html);
-
+        _htmlLock.EnterReadLock();
         try
         {
-            var pdf = await _renderer.RenderAsync(html);
-            await _pdfLock.WaitAsync();
-            try
-            {
-                SavePdf(Hash(html), pdf);
-            }
-            finally
-            {
-                _pdfLock.Release();
-            }
+            return File.ReadAllText(_htmlPath);
         }
-        catch (Exception ex)
+        finally
         {
-            _logger.LogError(ex, "Could not render {PdfPath}; it will be rendered on the next download.", _pdfPath);
+            _htmlLock.ExitReadLock();
         }
     }
 
+    /// <summary>Saves the HTML and starts rendering the PDF next to it in the background.</summary>
+    /// <remarks>
+    /// Returns as soon as the HTML is on disk, so a slow render (or Chrome still being downloaded
+    /// on first start) never makes the editor's Save fail. If the background render fails,
+    /// <see cref="ReadPdfAsync"/> renders the PDF on the next download instead.
+    /// </remarks>
+    public void Write(string html)
+    {
+        _htmlLock.EnterWriteLock();
+        try
+        {
+            // Write a temp file and swap it in: a crash mid-save never leaves the only copy of the CV truncated.
+            var tempPath = _htmlPath + ".tmp";
+            File.WriteAllText(tempPath, html);
+            File.Move(tempPath, _htmlPath, overwrite: true);
+        }
+        finally
+        {
+            _htmlLock.ExitWriteLock();
+        }
+        RefreshPdfInBackground();
+    }
+
+    /// <summary>
+    /// Brings cv.pdf up to date with cv.html in the background: on Save, and once at startup
+    /// (which also starts setting up Chrome). Waits for Chrome without holding any lock that
+    /// downloads need, so downloads are never held up by it.
+    /// </summary>
+    public void RefreshPdfInBackground()
+    {
+        // One refresh already waiting will pick up this change too: it reads cv.html when it runs.
+        if (Interlocked.Exchange(ref _refreshWaiting, 1) == 1) return;
+
+        _ = Task.Run(async () =>
+        {
+            await _refreshGate.WaitAsync();
+            Interlocked.Exchange(ref _refreshWaiting, 0);
+            try
+            {
+                for (var attempt = 1; ; attempt++)
+                {
+                    await _renderer.WaitUntilReadyAsync();
+
+                    var html = Read();
+                    var hash = Hash(html);
+                    if (await ReadCachedPdfAsync(hash) is not null) return;
+                    try
+                    {
+                        await RenderOnceAsync(html, hash);
+                        return;
+                    }
+                    catch (PdfRendererNotReadyException) when (attempt < 3)
+                    {
+                        // Chrome vanished and is being set up again: wait for it, then try once more.
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // The app is shutting down while Chrome setup was still pending.
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Could not render {PdfPath} in the background; it will be rendered on the next download.", _pdfPath);
+            }
+            finally
+            {
+                _refreshGate.Release();
+            }
+        });
+    }
+
     /// <summary>The CV as PDF: the saved file if it matches the current HTML, otherwise rendered now and saved.</summary>
+    /// <exception cref="PdfRendererNotReadyException">A render is needed but Chrome is still being set up.</exception>
+    /// <exception cref="PdfRendererUnavailableException">A render is needed but Chrome setup failed.</exception>
     public async Task<byte[]> ReadPdfAsync()
     {
         var html = Read();
         var hash = Hash(html);
+        return await ReadCachedPdfAsync(hash) ?? await RenderOnceAsync(html, hash);
+    }
 
+    private async Task<byte[]?> ReadCachedPdfAsync(string hash)
+    {
         await _pdfLock.WaitAsync();
         try
         {
-            if (File.Exists(_pdfPath) && File.Exists(_hashPath) && await File.ReadAllTextAsync(_hashPath) == hash)
-            {
-                return await File.ReadAllBytesAsync(_pdfPath);
-            }
+            return File.Exists(_pdfPath) && File.Exists(_hashPath) && await File.ReadAllTextAsync(_hashPath) == hash
+                ? await File.ReadAllBytesAsync(_pdfPath)
+                : null;
+        }
+        finally
+        {
+            _pdfLock.Release();
+        }
+    }
 
+    /// <summary>Renders this version and saves it, or joins a render of the same version already running.</summary>
+    private Task<byte[]> RenderOnceAsync(string html, string hash)
+    {
+        lock (_rendersGate)
+        {
+            if (_renders.TryGetValue(hash, out var running)) return running;
+
+            var render = RenderAndSaveAsync(html, hash);
+            _renders[hash] = render;
+            return render;
+        }
+    }
+
+    private async Task<byte[]> RenderAndSaveAsync(string html, string hash)
+    {
+        try
+        {
+            await Task.Yield();  // let RenderOnceAsync register this render before it can finish
             var pdf = await _renderer.RenderAsync(html);
-            try
-            {
-                SavePdf(hash, pdf);
-            }
-            catch (Exception ex)
-            {
-                // Still serve the freshly rendered PDF; it just isn't cached.
-                _logger.LogError(ex, "Could not save {PdfPath}.", _pdfPath);
-            }
+            await SaveIfCurrentAsync(hash, pdf);
             return pdf;
+        }
+        finally
+        {
+            lock (_rendersGate)
+            {
+                _renders.Remove(hash);
+            }
+        }
+    }
+
+    /// <summary>Saves the PDF unless cv.html changed while it was rendering (then a newer render will follow).</summary>
+    private async Task SaveIfCurrentAsync(string hash, byte[] pdf)
+    {
+        await _pdfLock.WaitAsync();
+        try
+        {
+            if (Hash(Read()) != hash) return;
+            SavePdf(hash, pdf);
+        }
+        catch (Exception ex)
+        {
+            // Still serve the freshly rendered PDF; it just isn't cached.
+            _logger.LogError(ex, "Could not save {PdfPath}.", _pdfPath);
         }
         finally
         {
