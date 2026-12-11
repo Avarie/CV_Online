@@ -2,15 +2,19 @@
 
 This small web application allows you to make simple actions with your CV.
 
-- online editing via angular text/html editor,
+- online editing via a built-in rich text / HTML editor,
 - download/export your CV to pdf file
 - check visitor's actions in dedicated log
 
 Used technologies and libraries:
-- MVC as base for web application
-- AngularJs 1.x for online editor
-- Select.HtmlToPdf for export
-- LiteDb for logs (local file db)
+- ASP.NET Core MVC on .NET 10 (LTS)
+- TypeScript (no framework) for the online editor: `cv/ClientApp/editor.ts`, compiled to `wwwroot/js` on build (needs Node.js)
+- Select.HtmlToPdf.NetCore for export (Windows only)
+- LiteDB 5 for logs (local file db)
+
+Settings (owner IPs, PDF file name, title, footer, log db path) live in the `Cv` section of `cv/appsettings.json`.
+
+Run locally: `dotnet run --project cv` → http://localhost:14681
 
 
 Example: http://cv.freeze.pp.ua

@@ -1,63 +1,58 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Configuration;
-using System.Linq;
-using System.Web;
-using LiteDB;
-using WebGrease.Css.Extensions;
+﻿using LiteDB;
+using Microsoft.Extensions.Options;
 
-namespace cv.db
+namespace cv.db;
+
+public interface ILogRepository
 {
-    public interface ILogRepository
+    void Add(LogItem item);
+    List<LogItem> GetAll();
+}
+
+/// <summary>Visitor log stored in a LiteDB file. Registered as a singleton: LiteDatabase is thread-safe.</summary>
+public sealed class LogRepository : ILogRepository, IDisposable
+{
+    private readonly LiteDatabase _db;
+    private readonly ILiteCollection<LogItem> _logs;
+
+    public LogRepository(IOptions<CvOptions> options, IWebHostEnvironment env)
     {
-        void Add(LogItem item);
-        List<LogItem> GetAll();
+        var path = Path.Combine(env.ContentRootPath, options.Value.FileDbPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+
+        // Upgrade=true converts a LiteDB 4 file from the old app to the v5 format on first open.
+        _db = new LiteDatabase(new ConnectionString { Filename = path, Upgrade = true });
+        _logs = _db.GetCollection<LogItem>("Logs");
+        _logs.EnsureIndex(x => x.Date);
     }
 
-    public class LogRepository : ILogRepository
+    public void Add(LogItem item) => _logs.Insert(item);
+
+    public List<LogItem> GetAll() =>
+        _logs.Query().OrderByDescending(x => x.Date).Limit(200).ToList();
+
+    public void Dispose() => _db.Dispose();
+}
+
+public class LogItem
+{
+    public LogItem()
     {
-        private static LiteDatabase Db => new LiteDatabase(@ConfigurationManager.AppSettings["FileDbPath"]);
-        public void Add(LogItem item)
-        {
-            using (Db)
-            {
-                Db.GetCollection<LogItem>("Logs").Insert(item);
-            }
-        }
-
-        public List<LogItem> GetAll()
-        {
-            var all = new List<LogItem>();
-
-            using (Db)
-            {
-                var items =  Db.GetCollection<LogItem>("Logs");
-                items.FindAll().OrderByDescending(x =>x.Date).Take(200).ForEach(x => all.Add(x));
-            }
-
-            return all;
-        }
+        Id = Guid.NewGuid().ToString();
+        Date = DateTime.Now;
     }
 
-    public class LogItem
+    public LogItem(HttpRequest request, string action) : this()
     {
-        public LogItem()
-        {
-            Id = Guid.NewGuid().ToString();
-            Date = DateTime.Now;
-        }
-
-        public LogItem(HttpRequestBase request, string action) : this()
-        {
-            Ip = request.UserHostAddress;
-            Host = request.UserHostName;
-            Target = action;
-        }
-
-        public string Id { get; set; }
-        public DateTime Date { get; set; }
-        public string Ip { get; set; }
-        public string Host { get; set; }
-        public string Target { get; set; }
+        Ip = request.HttpContext.Connection.RemoteIpAddress.Normalize();
+        // Classic ASP.NET's UserHostName was the IP unless reverse DNS was on, so keep the IP here.
+        Host = Ip;
+        Target = action;
     }
+
+    public string Id { get; set; }
+    public DateTime Date { get; set; }
+    public string? Ip { get; set; }
+    public string? Host { get; set; }
+    public string? Target { get; set; }
 }

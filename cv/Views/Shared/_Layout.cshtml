@@ -1,4 +1,5 @@
-﻿@using System.Configuration
+@using Microsoft.Extensions.Options
+@inject IOptions<CvOptions> CvOptions
 <!DOCTYPE html>
 <html>
 
@@ -6,15 +7,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@ViewBag.Title</title>
-    @Styles.Render("~/Content/css")
+    <partial name="_Styles" />
 </head>
 
 <body>
-    <div class="navbar navbar-fixed-top">
+    <div class="navbar">
         <div class="container">
 
-            <ul class="nav navbar-nav navbar-right">
-                <li><a style="background-color: inherit" href="~/Cv/GetPdf" id="registerLink"><img border="0" alt="W3Schools" src="~/Content/adobe-pdf-icon.png" width="50" height="50"></a></li>
+            <ul class="nav ml-auto">
+                <li class="nav-item"><a href="~/Cv/GetPdf" title="Download PDF"><img alt="Download PDF" src="~/Content/adobe-pdf-icon.png" width="50" height="50"></a></li>
             </ul>
 
         </div>
@@ -23,7 +24,7 @@
         @RenderBody()
         <hr />
         <footer>
-            <p>@ConfigurationManager.AppSettings["Footer"]</p>
+            <p>@CvOptions.Value.FooterText</p>
         </footer>
     </div>
 </body>

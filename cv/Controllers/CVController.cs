@@ -1,39 +1,29 @@
-﻿using System;
-using System.Configuration;
-using System.Web.Hosting;
-using System.Web.Mvc;
-using cv.db;
-using SelectPdf;
+﻿using cv.db;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
-namespace cv.Controllers
+namespace cv.Controllers;
+
+public class CvController(CvStore cvStore, ILogRepository logRepo, IOptions<CvOptions> options) : Controller
 {
-    public class CvController : Controller
+    private CvOptions Options => options.Value;
+
+    public IActionResult Index()
     {
-        private readonly string _cv = System.IO.File.ReadAllText(HostingEnvironment.MapPath(FilePath.CV));
-        private readonly ILogRepository _logRepo = new LogRepository();
-
-        public void GetPdf()
-        {
-            _logRepo.Add(new LogItem(HttpContext.Request, "get Pdf"));
-            var response = System.Web.HttpContext.Current.Response;
-
-            var converter = new HtmlToPdf();
-            converter.Options.MarginTop = 50;
-            converter.Options.MarginLeft = 50;
-            converter.Options.MarginRight = 50;
-            converter.Options.MarginBottom = 50;
-
-            var doc = converter.ConvertHtmlString(_cv);
-            doc.Save(response, false, string.Format(ConfigurationManager.AppSettings["FileName"], DateTime.Now.ToString(ConfigurationManager.AppSettings["DateFormat"])));
-            doc.Close();
-        }
-
-        public ActionResult Index()
-        {
-            _logRepo.Add(new LogItem(HttpContext.Request, "check CV"));
-            ViewBag.cv = _cv;
-            ViewBag.Title = ConfigurationManager.AppSettings["Title"];
-            return View();
-        }
+        logRepo.Add(new LogItem(Request, "check CV"));
+        ViewBag.cv = cvStore.Read();
+        ViewBag.Title = Options.Title;
+        return View();
     }
+
+    public IActionResult GetPdf()
+    {
+        logRepo.Add(new LogItem(Request, "get Pdf"));
+
+        var fileName = string.Format(Options.FileName, DateTime.Now.ToString(Options.DateFormat));
+        return File(cvStore.ReadPdf(), "application/pdf", fileName);
+    }
+
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Error() => View();
 }

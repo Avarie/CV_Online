@@ -1,34 +1,61 @@
-﻿@model dynamic
-
-@{
+﻿@{
     ViewBag.Title = "Edit";
+    Layout = "_LayoutEditor";
 }
 
-<script>
-    var main = angular.module("main", ['textAngular']);
-    main.controller('MainController', [
-        '$scope', '$http', function($scope, $http) {
-
-            $http({ method: 'Get', url: '/Back/Get' })
-                .then(function(r) { $scope.text = $scope.origin = r.data; });
-
-            $scope.save = function() {
-                $http({ method: 'Post', url: '/Back/Save', data: { cv: $scope.text } })
-                    .then(function() { $scope.origin = $scope.text; });
-            }
-        }
-    ]); 
-</script>
-
-<div ng-app="main" ng-controller="MainController">
-    <input type="button" ng-click="save()" value="SAVE" ng-if="text !== origin"/>
-    <div class="well well-small">
-        <div text-angular ng-model="text"
-             text-angular-name="EDIT NOTE"
-             ta-toolbar="[['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'pre', 'quote', 'bold', 'italics', 'underline', 'strikeThrough', 'ul', 'ol', 'redo', 'undo', 'clear', 'justifyLeft', 'justifyCenter', 'justifyRight', 'justifyFull', 'indent', 'outdent', 'html', 'insertImage', 'insertLink']]"
-             ta-toolbar-class="btn-toolbar"
-             ta-toolbar-group-class="btn-group"
-             ta-toolbar-button-class="btn btn-default"
-             ta-toolbar-button-active-class="active"></div>
+<div class="cv-editor">
+    <div class="cv-editor-bar">
+        <div id="cv-toolbar" class="btn-toolbar" role="toolbar" aria-label="Formatting">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Block">
+                <button type="button" class="btn btn-outline-secondary" data-cmd="formatBlock" data-arg="h1" title="Heading 1">H1</button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="formatBlock" data-arg="h2" title="Heading 2">H2</button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="formatBlock" data-arg="h3" title="Heading 3">H3</button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="formatBlock" data-arg="h4" title="Heading 4">H4</button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="formatBlock" data-arg="h5" title="Heading 5">H5</button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="formatBlock" data-arg="h6" title="Heading 6">H6</button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="formatBlock" data-arg="p" title="Paragraph">P</button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="formatBlock" data-arg="pre" title="Preformatted text">pre</button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="formatBlock" data-arg="blockquote" title="Quote"><i class="fa fa-quote-right"></i></button>
+            </div>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Text">
+                <button type="button" class="btn btn-outline-secondary" data-cmd="bold" title="Bold"><i class="fa fa-bold"></i></button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="italic" title="Italic"><i class="fa fa-italic"></i></button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="underline" title="Underline"><i class="fa fa-underline"></i></button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="strikeThrough" title="Strikethrough"><i class="fa fa-strikethrough"></i></button>
+            </div>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Lists">
+                <button type="button" class="btn btn-outline-secondary" data-cmd="insertUnorderedList" title="Bulleted list"><i class="fa fa-list-ul"></i></button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="insertOrderedList" title="Numbered list"><i class="fa fa-list-ol"></i></button>
+            </div>
+            <div class="btn-group btn-group-sm" role="group" aria-label="History">
+                <button type="button" class="btn btn-outline-secondary" data-cmd="redo" title="Redo"><i class="fa fa-repeat"></i></button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="undo" title="Undo"><i class="fa fa-undo"></i></button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="clear" title="Clear formatting"><i class="fa fa-ban"></i></button>
+            </div>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Alignment">
+                <button type="button" class="btn btn-outline-secondary" data-cmd="justifyLeft" title="Align left"><i class="fa fa-align-left"></i></button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="justifyCenter" title="Center"><i class="fa fa-align-center"></i></button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="justifyRight" title="Align right"><i class="fa fa-align-right"></i></button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="justifyFull" title="Justify"><i class="fa fa-align-justify"></i></button>
+            </div>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Indent">
+                <button type="button" class="btn btn-outline-secondary" data-cmd="indent" title="Indent"><i class="fa fa-indent"></i></button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="outdent" title="Outdent"><i class="fa fa-outdent"></i></button>
+            </div>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Insert">
+                <button type="button" class="btn btn-outline-secondary" data-cmd="html" title="Edit HTML source" aria-pressed="false"><i class="fa fa-code"></i></button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="insertImage" title="Insert image"><i class="fa fa-picture-o"></i></button>
+                <button type="button" class="btn btn-outline-secondary" data-cmd="createLink" title="Insert link"><i class="fa fa-link"></i></button>
+            </div>
+        </div>
+        <button id="cv-save" type="button" class="btn btn-primary btn-sm" hidden>Save</button>
+        <span id="cv-status" class="cv-editor-status" role="status"></span>
     </div>
+
+    <div id="cv-visual" class="cv-editor-area" contenteditable="true" aria-label="CV"></div>
+    <textarea id="cv-source" class="cv-editor-area cv-editor-source" spellcheck="false" aria-label="CV HTML source" hidden></textarea>
 </div>
+
+@section Scripts {
+    <script type="module" src="~/js/editor.js" asp-append-version="true"></script>
+}
