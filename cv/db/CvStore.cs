@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Options;
-using SelectPdf;
 
 namespace cv.db;
 
@@ -10,26 +9,29 @@ namespace cv.db;
 /// (App_Data/cv.html → App_Data/cv.pdf) so downloads don't wait for PDF rendering.
 /// </summary>
 /// <remarks>
-/// cv.pdf.sha256 holds the hash of the HTML that cv.pdf was rendered from. A download serves
-/// cv.pdf only when that hash matches the current cv.html, so a CV edited outside the editor
-/// (by hand, or replaced by a publish) is never answered with an outdated PDF. File timestamps
-/// aren't used for this: their precision depends on the file system (exFAT/FAT are coarse).
+/// cv.pdf.sha256 holds the hash of the HTML and render settings that cv.pdf was made from.
+/// A download serves cv.pdf only when that hash matches the current cv.html and settings, so a CV
+/// edited outside the editor (by hand, or replaced by a publish), or a changed PdfScale, is never
+/// answered with an outdated PDF. File timestamps aren't used for this: their precision depends
+/// on the file system (exFAT/FAT are coarse).
 /// </remarks>
 public class CvStore
 {
     private readonly string _htmlPath;
     private readonly string _pdfPath;
     private readonly string _hashPath;
+    private readonly PdfRenderer _renderer;
     private readonly ILogger<CvStore> _logger;
 
     // Guards every read and write of the PDF and hash files within this process.
-    private readonly Lock _pdfLock = new();
+    private readonly SemaphoreSlim _pdfLock = new(1, 1);
 
-    public CvStore(IOptions<CvOptions> options, IWebHostEnvironment env, ILogger<CvStore> logger)
+    public CvStore(IOptions<CvOptions> options, IWebHostEnvironment env, PdfRenderer renderer, ILogger<CvStore> logger)
     {
         _htmlPath = Path.Combine(env.ContentRootPath, options.Value.CvPath);
         _pdfPath = Path.ChangeExtension(_htmlPath, ".pdf");
         _hashPath = _pdfPath + ".sha256";
+        _renderer = renderer;
         _logger = logger;
     }
 
@@ -37,19 +39,24 @@ public class CvStore
 
     /// <summary>Saves the HTML, then renders the PDF next to it.</summary>
     /// <remarks>
-    /// If rendering fails the HTML is still saved, and <see cref="ReadPdf"/> renders the PDF
+    /// If rendering fails the HTML is still saved, and <see cref="ReadPdfAsync"/> renders the PDF
     /// on the next download instead.
     /// </remarks>
-    public void Write(string html)
+    public async Task WriteAsync(string html)
     {
-        File.WriteAllText(_htmlPath, html);
+        await File.WriteAllTextAsync(_htmlPath, html);
 
         try
         {
-            var pdf = RenderPdf(html);
-            lock (_pdfLock)
+            var pdf = await _renderer.RenderAsync(html);
+            await _pdfLock.WaitAsync();
+            try
             {
                 SavePdf(Hash(html), pdf);
+            }
+            finally
+            {
+                _pdfLock.Release();
             }
         }
         catch (Exception ex)
@@ -59,19 +66,20 @@ public class CvStore
     }
 
     /// <summary>The CV as PDF: the saved file if it matches the current HTML, otherwise rendered now and saved.</summary>
-    public byte[] ReadPdf()
+    public async Task<byte[]> ReadPdfAsync()
     {
         var html = Read();
         var hash = Hash(html);
 
-        lock (_pdfLock)
+        await _pdfLock.WaitAsync();
+        try
         {
-            if (File.Exists(_pdfPath) && File.Exists(_hashPath) && File.ReadAllText(_hashPath) == hash)
+            if (File.Exists(_pdfPath) && File.Exists(_hashPath) && await File.ReadAllTextAsync(_hashPath) == hash)
             {
-                return File.ReadAllBytes(_pdfPath);
+                return await File.ReadAllBytesAsync(_pdfPath);
             }
 
-            var pdf = RenderPdf(html);
+            var pdf = await _renderer.RenderAsync(html);
             try
             {
                 SavePdf(hash, pdf);
@@ -82,6 +90,10 @@ public class CvStore
                 _logger.LogError(ex, "Could not save {PdfPath}.", _pdfPath);
             }
             return pdf;
+        }
+        finally
+        {
+            _pdfLock.Release();
         }
     }
 
@@ -98,25 +110,6 @@ public class CvStore
         File.WriteAllText(_hashPath, htmlHash);
     }
 
-    private static string Hash(string html) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(html)));
-
-    private static byte[] RenderPdf(string html)
-    {
-        var converter = new HtmlToPdf();
-        converter.Options.MarginTop = 50;
-        converter.Options.MarginLeft = 50;
-        converter.Options.MarginRight = 50;
-        converter.Options.MarginBottom = 50;
-
-        var doc = converter.ConvertHtmlString(html);
-        try
-        {
-            return doc.Save();
-        }
-        finally
-        {
-            doc.Close();
-        }
-    }
+    private string Hash(string html) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(_renderer.Settings + "\n" + html)));
 }

@@ -5,15 +5,13 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>cv</RootNamespace>
-    <!-- Select.HtmlToPdf ships a Windows-only rendering engine. -->
-    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
-    <SelfContained>false</SelfContained>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- The CV itself lives outside wwwroot so it can't be fetched directly. -->
-    <!-- cv.pdf is generated on the server from cv.html (on Save or first download), so it's never published. -->
-    <Content Include="App_Data\**" Exclude="App_Data\*.pdf;App_Data\*.pdf.*" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Generated on the server, never published: cv.pdf (from cv.html, on Save or first download)
+         and App_Data/chrome (the browser PuppeteerSharp downloads for PDF rendering). -->
+    <Content Include="App_Data\**" Exclude="App_Data\*.pdf;App_Data\*.pdf.*;App_Data\chrome\**" CopyToPublishDirectory="PreserveNewest" />
     <!-- TypeScript sources (ClientApp/*.ts) compile to wwwroot/js on build; the config isn't needed at runtime. -->
     <Content Update="tsconfig.json" CopyToPublishDirectory="Never" />
   </ItemGroup>
@@ -24,7 +22,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="Select.HtmlToPdf.NetCore" Version="26.6.0" />
+    <PackageReference Include="PuppeteerSharp" Version="26.1.0" />
   </ItemGroup>
 
 </Project>

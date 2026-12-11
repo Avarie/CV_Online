@@ -27,4 +27,31 @@ public class CvOptions
 
     /// <summary>LiteDB file for the visitor log.</summary>
     public string FileDbPath { get; set; } = "App_Data/log.db";
+
+    /// <summary>
+    /// Chrome or Chromium used to render the PDF. Leave empty to have Chrome for Testing
+    /// downloaded into <see cref="ChromeDownloadPath"/> on first start (needs internet, ~200 MB).
+    /// </summary>
+    public string? ChromePath { get; set; }
+
+    /// <summary>Where Chrome is downloaded when <see cref="ChromePath"/> is empty, relative to the content root.</summary>
+    public string ChromeDownloadPath { get; set; } = "App_Data/chrome";
+
+    /// <summary>
+    /// PDF zoom, 0.1–2. 0.65 matches the old SelectPdf export (page laid out 1024px wide, then fitted
+    /// to A4: about 8pt text); 1 is normal print size (12pt text).
+    /// </summary>
+    public decimal PdfScale { get; set; } = 0.65m;
+
+    /// <summary>Document properties written into the PDF (shown in a PDF viewer's Properties).</summary>
+    public PdfInfoOptions PdfInfo { get; set; } = new();
+}
+
+/// <summary>PDF document properties. Empty values are left out; an empty Title falls back to <see cref="CvOptions.Title"/>.</summary>
+public class PdfInfoOptions
+{
+    public string? Title { get; set; }
+    public string? Author { get; set; }
+    public string? Subject { get; set; }
+    public string? Keywords { get; set; }
 }

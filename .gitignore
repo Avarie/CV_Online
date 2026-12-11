@@ -7,3 +7,4 @@ _ReSharper.*
 cv/wwwroot/js/
 cv/App_Data/*.pdf
 cv/App_Data/*.pdf.*
+cv/App_Data/chrome/

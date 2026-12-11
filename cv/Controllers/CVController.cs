@@ -15,12 +15,12 @@ public class CvController(CvStore cvStore, ILogRepository logRepo, IOptions<CvOp
         return View(nameof(Index), cvStore.Read());
     }
 
-    public IActionResult GetPdf()
+    public async Task<IActionResult> GetPdf()
     {
         logRepo.Add(new LogItem(Request, "get Pdf"));
 
         var fileName = string.Format(Options.FileName, DateTime.Now.ToString(Options.DateFormat));
-        return File(cvStore.ReadPdf(), "application/pdf", fileName);
+        return File(await cvStore.ReadPdfAsync(), "application/pdf", fileName);
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
