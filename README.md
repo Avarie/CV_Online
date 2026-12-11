@@ -9,13 +9,36 @@ This small web application allows you to make simple actions with your CV.
 Used technologies and libraries:
 - ASP.NET Core MVC on .NET 10 (LTS)
 - TypeScript (no framework) for the online editor: `cv/ClientApp/editor.ts`, compiled to `wwwroot/js` on build (needs Node.js)
-- PuppeteerSharp (headless Chrome) for PDF export: cross-platform. Set `Cv:ChromePath` to an installed Chrome/Chromium, or leave it empty to have Chrome downloaded into `cv/App_Data/chrome` on first start (~200 MB, needs internet)
+- PuppeteerSharp (headless Chrome) for PDF export: cross-platform
 - LiteDB 5 for logs (local file db)
 - Plain responsive CSS (`cv/wwwroot/css`), no CSS framework or icon font
 
 Settings (owner IPs, PDF file name, scale and document properties, Chrome path, title, footer, log db path) live in the `Cv` section of `cv/appsettings.json`.
 
+PDF export needs Chrome on the server:
+- set `Cv:ChromePath` to an installed Chrome/Chromium, or
+- leave it empty: Chrome Headless Shell is downloaded into `cv/App_Data/chrome` on the first start (needs internet once; ~120 MB download, ~540 MB on disk) and reused afterwards. Delete that folder to update Chrome. While it downloads, PDF links answer "try again in a minute"; the rest of the site works normally.
+- Linux: Chrome needs its system libraries (e.g. `libnss3`). In containers (official .NET images set `DOTNET_RUNNING_IN_CONTAINER=true`) and as root, Chrome's sandbox can't start, so it's turned off automatically; set `Cv:ChromeNoSandbox` to `true`/`false` to override (e.g. other hosts reporting "No usable sandbox").
+- If Chrome setup fails (no internet, wrong `ChromePath`), it's retried in the background (30 s, 1, 2, 5, then every 10 min); PDF links show an error page meanwhile and the cause is logged.
+- Behind an outgoing proxy (`HTTP(S)_PROXY`), also set `NO_PROXY=localhost,127.0.0.1`: the app talks to Chrome over a local connection.
+
 Run locally: `dotnet run --project cv` → http://localhost:14681
 
+## Editing the CV
+
+Open `/Back/Edit` (locally: http://localhost:14681/Back/Edit).
+
+- Only the owner's IPs can open it: add yours to `Cv:OwnerIps` (`::1` and `127.0.0.1` cover local runs). Anyone else is sent to the CV page.
+- Edit the text in place with the toolbar (headings, bold/italic, lists, alignment, images, links), or switch to the HTML source with the **Edit HTML source** button (`</>`).
+- **Save** appears once something has changed. It writes `cv/App_Data/cv.html` right away; the PDF is rendered in the background, so the next download is quick.
+- You can also edit `cv/App_Data/cv.html` by hand (or replace it on deploy): the PDF is re-rendered on the next download, never served out of date.
+
+## Visitor log
+
+Open `/Back/List` (locally: http://localhost:14681/Back/List), with the same owner-IP rule as the editor.
+
+- Shows the latest 200 entries, newest first: date, visitor IP and action (`check CV` for a page view, `get Pdf` for a download).
+- Entries are kept in a LiteDB file at `Cv:FileDbPath` (default `cv/App_Data/log.db`). To see older entries, open that file with a LiteDB viewer such as LiteDB Studio while the app is stopped.
+- Behind a reverse proxy the app sees the proxy's IP, both in the log and in the owner-IP check.
 
 Example: http://cv.freeze.pp.ua
