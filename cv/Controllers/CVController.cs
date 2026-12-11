@@ -11,9 +11,8 @@ public class CvController(CvStore cvStore, ILogRepository logRepo, IOptions<CvOp
     public IActionResult Index()
     {
         logRepo.Add(new LogItem(Request, "check CV"));
-        ViewBag.cv = cvStore.Read();
         ViewBag.Title = Options.Title;
-        return View();
+        return View(nameof(Index), cvStore.Read());
     }
 
     public IActionResult GetPdf()

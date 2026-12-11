@@ -45,14 +45,11 @@ public class LogItem
     public LogItem(HttpRequest request, string action) : this()
     {
         Ip = request.HttpContext.Connection.RemoteIpAddress.Normalize();
-        // Classic ASP.NET's UserHostName was the IP unless reverse DNS was on, so keep the IP here.
-        Host = Ip;
         Target = action;
     }
 
     public string Id { get; set; }
     public DateTime Date { get; set; }
     public string? Ip { get; set; }
-    public string? Host { get; set; }
     public string? Target { get; set; }
 }

@@ -1,28 +1,28 @@
-﻿@using cv.db
-@model dynamic
-
+@model IEnumerable<LogItem>
 @{
-    ViewBag.Title = "Visitors list";
+    ViewBag.Title = "Visitors";
 }
 
-<table class="table">
-    <thead>
-        <tr>
-            <th>Date</th>
-            <th>Host</th>
-            <th>Target</th>
-        </tr>
-    </thead>
-    <tbody>
+<h1>Visitors</h1>
 
-        @foreach (LogItem l in ViewBag.List)
-        {
+<div class="table-scroll">
+    <table class="table">
+        <thead>
             <tr>
-                <td>@l.Date.ToString("yyyy-MM-dd HH:mm:ss")</td>
-                <td>@(l.Ip == l.Host ? l.Ip : l.Host)</td>
-                <td>@l.Target</td>
+                <th>Date</th>
+                <th>IP</th>
+                <th>Action</th>
             </tr>
-        }
-
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td class="nowrap">@item.Date.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                    <td>@item.Ip</td>
+                    <td>@item.Target</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

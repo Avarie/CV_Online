@@ -1,0 +1,152 @@
+﻿/* Site styles. No framework: base typography, a centred column, and the few components the pages use.
+   Mobile first; the column widens and the headings grow on larger screens. */
+
+:root {
+    --text: #212529;
+    --muted: #6c757d;
+    --border: #dee2e6;
+    --accent: #0d6efd;
+    --danger: #dc3545;
+    --radius: .375rem;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+/* Keep the hidden attribute working on elements whose class sets display (e.g. .btn). */
+[hidden] {
+    display: none !important;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: var(--font);
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--text);
+    background: #fff;
+}
+
+/* ---- Layout ---- */
+
+.container {
+    width: 100%;
+    max-width: 1140px;
+    margin-inline: auto;
+    padding-inline: 1rem;
+}
+
+.site-header {
+    display: flex;
+    justify-content: flex-end;
+    padding-block: .5rem;
+}
+
+.site-header img {
+    display: block;
+}
+
+.site-footer {
+    margin-top: 1.5rem;
+    padding-block: 1rem;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: .875rem;
+}
+
+/* ---- Typography (also styles the CV, which is plain HTML without classes) ---- */
+
+h1, h2, h3, h4, h5, h6 {
+    margin: 0 0 .5rem;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+/* Large headings scale down on narrow screens and reach full size from ~1200px. */
+h1 { font-size: clamp(1.75rem, 1.3rem + 1.5vw, 2.5rem); }
+h2 { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); }
+h3 { font-size: clamp(1.375rem, 1.15rem + .75vw, 1.75rem); }
+h4 { font-size: clamp(1.25rem, 1.1rem + .5vw, 1.5rem); }
+h5 { font-size: 1.25rem; }
+h6 { font-size: 1rem; }
+
+p, ul, ol, dl, pre, blockquote, table {
+    margin: 0 0 1rem;
+}
+
+ul ul, ul ol, ol ul, ol ol {
+    margin-bottom: 0;
+}
+
+a {
+    color: var(--accent);
+}
+
+img, svg, video {
+    max-width: 100%;
+    height: auto;
+    vertical-align: middle;
+}
+
+pre, code {
+    font-family: var(--mono);
+    font-size: .875em;
+}
+
+/* Long lines scroll inside the block instead of widening the page on phones. */
+pre {
+    overflow: auto;
+}
+
+blockquote {
+    margin-inline: 0;
+    padding-left: 1rem;
+    border-left: .25rem solid var(--border);
+    color: var(--muted);
+}
+
+hr {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin-block: 1rem;
+}
+
+/* ---- Components ---- */
+
+/* Wide tables scroll sideways on phones instead of overflowing the page. */
+.table-scroll {
+    overflow-x: auto;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table th,
+.table td {
+    padding: .5rem .75rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+}
+
+.table th {
+    border-bottom-width: 2px;
+}
+
+.table .nowrap {
+    white-space: nowrap;
+}
+
+.text-danger {
+    color: var(--danger);
+}

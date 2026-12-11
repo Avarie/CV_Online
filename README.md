@@ -11,6 +11,7 @@ Used technologies and libraries:
 - TypeScript (no framework) for the online editor: `cv/ClientApp/editor.ts`, compiled to `wwwroot/js` on build (needs Node.js)
 - Select.HtmlToPdf.NetCore for export (Windows only)
 - LiteDB 5 for logs (local file db)
+- Plain responsive CSS (`cv/wwwroot/css`), no CSS framework or icon font
 
 Settings (owner IPs, PDF file name, title, footer, log db path) live in the `Cv` section of `cv/appsettings.json`.
 

@@ -1,31 +1,24 @@
 @using Microsoft.Extensions.Options
 @inject IOptions<CvOptions> CvOptions
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@ViewBag.Title</title>
-    <partial name="_Styles" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-
 <body>
-    <div class="navbar">
-        <div class="container">
+    <header class="container site-header">
+        <a href="~/Cv/GetPdf" title="Download PDF"><img src="~/img/pdf.png" alt="Download PDF" width="50" height="50" /></a>
+    </header>
 
-            <ul class="nav ml-auto">
-                <li class="nav-item"><a href="~/Cv/GetPdf" title="Download PDF"><img alt="Download PDF" src="~/Content/adobe-pdf-icon.png" width="50" height="50"></a></li>
-            </ul>
-
-        </div>
-    </div>
-    <div class="container body-content">
+    <main class="container">
         @RenderBody()
-        <hr />
-        <footer>
-            <p>@CvOptions.Value.FooterText</p>
-        </footer>
-    </div>
+    </main>
+
+    <footer class="container site-footer">
+        @CvOptions.Value.FooterText
+    </footer>
 </body>
 </html>

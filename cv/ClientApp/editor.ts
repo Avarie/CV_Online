@@ -1,6 +1,6 @@
 // Back-office CV editor (Views/Back/Edit.cshtml).
-// A dependency-free replacement for AngularJS + textAngular: a contenteditable area with a
-// formatting toolbar, a raw-HTML mode, and Save, talking to /Back/Get and /Back/Save.
+// Dependency-free: a contenteditable area with a formatting toolbar, a raw-HTML mode,
+// and Save, talking to /Back/Get and /Back/Save.
 
 type Mode = 'visual' | 'html';
 
@@ -43,8 +43,27 @@ class CvEditor {
         toolbar.addEventListener('mousedown', e => e.preventDefault());
         toolbar.addEventListener('click', e => this.onToolbarClick(e));
         visual.addEventListener('input', () => this.refresh());
-        source.addEventListener('input', () => this.refresh());
+        source.addEventListener('input', () => {
+            this.fitSource();
+            this.refresh();
+        });
+        window.addEventListener('resize', () => this.fitSource());
         saveButton.addEventListener('click', () => void this.save());
+    }
+
+    /**
+     * Grows the HTML source box to fit its text (the visual area, a div, grows by itself).
+     * Only needed where CSS `field-sizing: content` isn't supported (see editor.css).
+     */
+    private fitSource(): void {
+        if (this.source.hidden || CSS.supports('field-sizing', 'content')) return;
+
+        // Shrinking to 'auto' first lets the box get smaller too; keep the page from jumping meanwhile.
+        const scrollY = window.scrollY;
+        this.source.style.height = 'auto';
+        const borders = this.source.offsetHeight - this.source.clientHeight;
+        this.source.style.height = `${this.source.scrollHeight + borders}px`;
+        window.scrollTo(window.scrollX, scrollY);
     }
 
     async load(): Promise<void> {
@@ -128,6 +147,7 @@ class CvEditor {
         const isHtml = this.mode === 'html';
         this.visual.hidden = isHtml;
         this.source.hidden = !isHtml;
+        this.fitSource();
         htmlButton.classList.toggle('active', isHtml);
         htmlButton.setAttribute('aria-pressed', String(isHtml));
         for (const button of this.toolbar.querySelectorAll<HTMLButtonElement>('button[data-cmd]')) {

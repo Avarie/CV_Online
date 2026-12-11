@@ -1,4 +1,4 @@
-﻿using cv.db;
+using cv.db;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Options;
@@ -10,11 +10,7 @@ public class BackController(CvStore cvStore, ILogRepository logRepo) : Controlle
 {
     public IActionResult Edit() => View();
 
-    public IActionResult List()
-    {
-        ViewBag.List = logRepo.GetAll();
-        return View();
-    }
+    public IActionResult List() => View(logRepo.GetAll());
 
     public IActionResult Get() => Json(cvStore.Read());
 

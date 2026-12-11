@@ -1,0 +1,147 @@
+/* Back-office CV editor (Views/Back/Edit.cshtml). */
+
+.cv-editor-bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    padding-block: .5rem;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+}
+
+.cv-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .5rem;
+}
+
+/* Buttons in a group share borders. */
+.btn-group {
+    display: inline-flex;
+}
+
+.btn-group > .btn + .btn {
+    margin-left: -1px;
+}
+
+.btn-group > .btn:not(:first-child) {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.btn-group > .btn:not(:last-child) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.25rem;  /* comfortable touch target */
+    height: 2.25rem;
+    padding: 0 .5rem;
+    border: 1px solid #adb5bd;
+    border-radius: var(--radius);
+    background: #fff;
+    color: #495057;
+    font: inherit;
+    font-size: .875rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+    background: #e9ecef;
+}
+
+.btn:focus-visible {
+    position: relative;
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.btn.active {
+    background: #495057;
+    border-color: #495057;
+    color: #fff;
+}
+
+.btn:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+.btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    padding-inline: 1rem;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: #0b5ed7;
+}
+
+.btn .icon {
+    width: 1.125rem;
+    height: 1.125rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* The B / I / U / S buttons show their own effect. */
+.btn[data-cmd="bold"] { font-weight: 700; }
+.btn[data-cmd="italic"] { font-style: italic; font-family: Georgia, serif; }
+.btn[data-cmd="underline"] { text-decoration: underline; }
+.btn[data-cmd="strikeThrough"] { text-decoration: line-through; }
+
+.cv-editor-status {
+    color: var(--muted);
+    font-size: .875rem;
+}
+
+.cv-editor-status.is-error {
+    color: var(--danger);
+}
+
+/* Both editing areas grow with their content; the page scrolls, the toolbar stays on top. */
+.cv-editor-area {
+    display: block;
+    width: 100%;
+    min-height: 10rem;
+    margin-top: .75rem;
+    padding: 1rem;
+    border: 1px solid #ced4da;
+    border-radius: var(--radius);
+    font: inherit;
+    color: inherit;
+}
+
+.cv-editor-area:focus {
+    outline: none;
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 .25rem rgba(13, 110, 253, .25);
+}
+
+.cv-editor-source {
+    font-family: var(--mono);
+    font-size: .875rem;
+    white-space: pre;
+    resize: none;
+    overflow-y: hidden;
+    field-sizing: content; /* auto height where supported; editor.ts sizes it elsewhere */
+}
+
+@media (max-width: 575.98px) {
+    .cv-editor-area {
+        padding: .75rem;
+    }
+}
