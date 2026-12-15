@@ -1,0 +1,38 @@
+name: Build and Deploy CV_Online to IIS
+
+on:
+  push:
+    branches: [ "master" ]
+
+jobs:
+  build-and-deploy:
+    runs-on: win2025
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Publish ASP.NET Core & TypeScript assets
+        run: |
+          dotnet publish cv/cv.csproj -c Release -o C:\Temp\CV_Online_Publish
+
+      - name: Deploy to IIS and preserve App_Data
+        shell: powershell
+        run: |
+          Import-Module WebAdministration
+          $targetDir = "C:\inetpub\wwwroot\CV_Online"
+          $publishDir = "C:\Temp\CV_Online_Publish"
+          $appPool = "CV_Online"
+
+          # Stop IIS AppPool to unlock DLLs
+          if ((Get-WebAppPoolState -Name $appPool).Value -ne 'Stopped') {
+            Stop-WebAppPool -Name $appPool
+            Start-Sleep -Seconds 2
+          }
+
+          # Mirror published files while preserving App_Data and production config
+          robocopy $publishDir $targetDir /MIR /XD "$targetDir\App_Data" /XF "appsettings.Production.json"
+          if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE }
+
+          Start-WebAppPool -Name $appPool
+          Remove-Item -Recurse -Force $publishDir
