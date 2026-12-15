@@ -41,4 +41,17 @@ Open `/Back/List` (locally: http://localhost:14681/Back/List), with the same own
 - Entries are kept in a LiteDB file at `Cv:FileDbPath` (default `cv/App_Data/log.db`). To see older entries, open that file with a LiteDB viewer such as LiteDB Studio while the app is stopped.
 - Behind a reverse proxy the app sees the proxy's IP, both in the log and in the owner-IP check.
 
+## Docker
+
+```
+docker build -t cv-online .
+docker run -d -p 8080:8080 -v cv-data:/app/App_Data --name cv-online cv-online
+```
+→ http://localhost:8080
+
+- The `cv-data` volume keeps `cv.html`, the PDF, the visitor log and the downloaded Chrome across restarts and image updates. A new named volume starts with the `cv.html` from the image; a bind mount (`-v /some/folder:/app/App_Data`) doesn't, so put `cv.html` in that folder yourself.
+- Chrome is downloaded into the volume on the first start (see PDF export above); the image only has the libraries and fonts it needs.
+- The visitor log goes to `App_Data/log.db` in the volume (the image sets `Cv__FileDbPath`).
+- The editor and log only let in `Cv:OwnerIps`. Opened from the same machine (and on Docker Desktop, from anywhere), requests reach the app from Docker's gateway, not your IP. For local testing, allow the gateway: get it with `docker network inspect bridge -f "{{(index .IPAM.Config 0).Gateway}}"` (usually `172.17.0.1`) and add e.g. `-e Cv__OwnerIps__0=172.17.0.1` (this replaces the first entry of `Cv:OwnerIps`). Don't do that on a server where others reach the site the same way: they'd count as the owner too.
+
 Example: http://cv.freeze.pp.ua
