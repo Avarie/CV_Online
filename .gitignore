@@ -5,6 +5,9 @@ obj/
 *.user
 _ReSharper.*
 cv/wwwroot/js/
+# Owner's content and data: never part of the repository (the app shows "Example" until cv.html exists).
+cv/App_Data/cv.html
+cv/App_Data/*.db
 cv/App_Data/*.pdf
 cv/App_Data/*.pdf.*
 cv/App_Data/chrome/

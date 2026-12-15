@@ -36,8 +36,8 @@ WORKDIR /app
 COPY --from=build /app .
 
 # App_Data (cv.html, cv.pdf, the visitor log and the downloaded Chrome) belongs to the app user, so that a
-# new named volume mounted there starts with the shipped cv.html and is writable.
-RUN chown -R $APP_UID /app/App_Data
+# new named volume mounted there is writable. It starts empty: the CV shows "Example" until the first Save.
+RUN mkdir -p /app/App_Data && chown -R $APP_UID /app/App_Data
 USER $APP_UID
 
 # Keep the visitor log in the volume (appsettings.json may point to a Windows path).

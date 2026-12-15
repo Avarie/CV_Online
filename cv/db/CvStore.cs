@@ -10,6 +10,10 @@ namespace cv.db;
 /// </summary>
 /// <remarks>
 /// <para>
+/// cv.html is the owner's content, not part of the code: git ignores it and publish doesn't ship it.
+/// Until it exists the CV is <see cref="DefaultHtml"/>; the first Save in the editor creates it.
+/// </para>
+/// <para>
 /// cv.pdf.sha256 holds the hash of the HTML and render settings that cv.pdf was made from.
 /// A download serves cv.pdf only when that hash matches the current cv.html and settings, so a CV
 /// edited outside the editor (by hand, or replaced by a publish), or a changed PdfScale, is never
@@ -23,6 +27,9 @@ namespace cv.db;
 /// </remarks>
 public class CvStore
 {
+    /// <summary>The CV shown while cv.html doesn't exist yet.</summary>
+    public const string DefaultHtml = "<h1>Example</h1>";
+
     private readonly string _htmlPath;
     private readonly string _pdfPath;
     private readonly string _hashPath;
@@ -58,7 +65,7 @@ public class CvStore
         _htmlLock.EnterReadLock();
         try
         {
-            return File.ReadAllText(_htmlPath);
+            return File.Exists(_htmlPath) ? File.ReadAllText(_htmlPath) : DefaultHtml;
         }
         finally
         {
@@ -77,6 +84,9 @@ public class CvStore
         _htmlLock.EnterWriteLock();
         try
         {
+            // On a fresh checkout App_Data doesn't exist yet: it only holds files the app creates.
+            Directory.CreateDirectory(Path.GetDirectoryName(_htmlPath)!);
+
             // Write a temp file and swap it in: a crash mid-save never leaves the only copy of the CV truncated.
             var tempPath = _htmlPath + ".tmp";
             File.WriteAllText(tempPath, html);
