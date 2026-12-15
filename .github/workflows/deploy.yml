@@ -33,6 +33,7 @@ jobs:
           # Mirror published files while preserving App_Data and production config
           robocopy $publishDir $targetDir /MIR /XD "$targetDir\App_Data" /XF "appsettings.Production.json"
           if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE }
+          $global:LASTEXITCODE = 0
 
           Start-WebAppPool -Name $appPool
           Remove-Item -Recurse -Force $publishDir
